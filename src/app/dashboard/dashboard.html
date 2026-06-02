@@ -1,0 +1,163 @@
+<section class="dashboard-hero">
+  <div>
+    <p class="eyebrow">Painel administrativo</p>
+    <h2>Finanças pessoais</h2>
+    <p class="subtitle">Visão geral de receitas, despesas e fluxo de caixa com formulários de cadastro completo.</p>
+  </div>
+  <div class="hero-summary">
+    <div>
+      <span>Saldo disponível</span>
+      <strong>{{ balance() | currency:'BRL':'symbol':'1.0-0' }}</strong>
+    </div>
+    <div>
+      <span>Receitas</span>
+      <strong class="income">{{ totalIncome() | currency:'BRL':'symbol':'1.0-0' }}</strong>
+    </div>
+    <div>
+      <span>Despesas</span>
+      <strong class="expense">{{ totalExpense() | currency:'BRL':'symbol':'1.0-0' }}</strong>
+    </div>
+  </div>
+</section>
+
+<div class="dashboard-grid">
+  <section class="panel panel--wide">
+    <header>
+      <div>
+        <p>Fluxo de caixa</p>
+        <h3>Receitas x Despesas (últimos 6 meses)</h3>
+      </div>
+    </header>
+
+    <div class="chart-legend">
+      <span class="legend legend--income"></span> Receita
+      <span class="legend legend--expense"></span> Despesa
+    </div>
+
+    <div class="chart-bars">
+      <div class="chart-row" *ngFor="let item of chartData()">
+        <span class="chart-label">{{ item.label }}</span>
+        <div class="chart-track">
+          <div class="bar bar--income" [style.width.%]="item.income ? math.min(item.income / 12000 * 100, 100) : 2"></div>
+          <div class="bar bar--expense" [style.width.%]="item.expense ? math.min(item.expense / 12000 * 100, 100) : 2"></div>
+        </div>
+        <span class="chart-value">{{ item.income | currency:'BRL':'symbol':'1.0-0' }} / {{ item.expense | currency:'BRL':'symbol':'1.0-0' }}</span>
+      </div>
+    </div>
+
+    <div class="category-summary">
+      <h4>Top categorias</h4>
+      <div *ngFor="let category of categoryCards()" class="category-line">
+        <div>
+          <strong>{{ category.category }}</strong>
+          <span>{{ category.amount | currency:'BRL':'symbol':'1.0-0' }}</span>
+        </div>
+        <div class="progress">
+          <span [style.width.%]="category.share"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel panel--form">
+    <header>
+      <div>
+        <p>Cadastro de transação</p>
+        <h3>Adicionar receita ou despesa</h3>
+      </div>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="transaction-form">
+      <div class="form-errors" *ngIf="form.invalid && form.touched">
+        Preencha todos os campos obrigatórios corretamente antes de cadastrar.
+      </div>
+      <div class="form-row">
+        <label>
+          Tipo
+          <select formControlName="transactionType">
+            <option *ngFor="let type of transactionTypes" [value]="type.value">{{ type.label }}</option>
+          </select>
+        </label>
+
+        <label>
+          Categoria
+          <select formControlName="category">
+            <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="form-row">
+        <label>
+          Valor
+          <input type="number" formControlName="amount" placeholder="0,00" />
+          <small *ngIf="form.get('amount')?.invalid && form.get('amount')?.touched">Valor obrigatório e deve ser maior que zero.</small>
+        </label>
+        <label>
+          Data
+          <input type="date" formControlName="date" />
+        </label>
+      </div>
+
+      <label>
+        Descrição
+        <input type="text" formControlName="description" placeholder="Breve descrição" />
+        <small *ngIf="form.get('description')?.invalid && form.get('description')?.touched">Descrição com pelo menos 5 caracteres.</small>
+      </label>
+
+      <label>
+        Conta
+        <input type="text" formControlName="account" placeholder="Conta corrente / poupança" />
+        <small *ngIf="form.get('account')?.invalid && form.get('account')?.touched">Informe a conta.</small>
+      </label>
+
+      <section class="tag-list">
+        <p>Etiquetas</p>
+        <div *ngFor="let tag of tags.controls; let i = index" class="tag-control">
+          <input [formControl]="tag" placeholder="Ex: investimento" />
+          <button type="button" class="tag-remove" (click)="removeTag(i)">Remover</button>
+        </div>
+        <button type="button" class="button button--secondary" (click)="addTag()">Adicionar etiqueta</button>
+      </section>
+
+      <div formGroupName="details" class="nested-group">
+        <label class="checkbox-label">
+          <input type="checkbox" formControlName="recurring" />
+          Transação recorrente
+        </label>
+        <label>
+          Nota extra
+          <textarea formControlName="note" rows="3" placeholder="Informações adicionais"></textarea>
+        </label>
+      </div>
+
+      <button type="submit" class="button button--primary" [disabled]="form.invalid">Cadastrar transação</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel panel--table">
+  <header>
+    <div>
+      <p>Movimentações</p>
+      <h3>Transações recentes</h3>
+    </div>
+  </header>
+
+  <div class="transaction-table">
+    <div class="table-head">
+      <span>Data</span>
+      <span>Descrição</span>
+      <span>Categoria</span>
+      <span>Conta</span>
+      <span>Valor</span>
+    </div>
+    <div class="table-row" *ngFor="let transaction of transactions(); trackBy: trackById">
+      <span>{{ transaction.date }}</span>
+      <span>{{ transaction.description }}</span>
+      <span>{{ transaction.category }}</span>
+      <span>{{ transaction.account }}</span>
+      <span [class.income]="transaction.type === 'income'" [class.expense]="transaction.type === 'expense'">{{ transaction.amount | currency:'BRL':'symbol':'1.0-0' }}</span>
+    </div>
+  </div>
+</section>
